@@ -19,7 +19,58 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir public && cp index.html apercu-plateau.html public/
+      - uses: actions/checkout@v4
+        with:
+          repository: gagnonoliver-source/lumys-jeu
+          ref: 5d133f3afc39a727f0f48fe5f8b3841ea83a4820
+          path: .lumys-release
+          persist-credentials: false
+      - name: Préparer la partie de test
+        run: |
+          mkdir -p public/partie-test
+          cp index.html apercu-plateau.html public/
+          cp partie-test/index.html partie-test/plateau.css public/partie-test/
+          cp -R .lumys-release/assets public/partie-test/
+          python3 - <<'PY'
+          from pathlib import Path
+
+          original = Path(".lumys-release/index.html").read_bytes()
+          tag = b"</head>"
+          assert original.count(tag) == 1
+          css = b'<link rel="stylesheet" href="./plateau.css">\n  '
+          Path("public/partie-test/jeu.html").write_bytes(original.replace(tag, css + tag))
+          PY
+          diff -qr .lumys-release/assets public/partie-test/assets
+      - name: Vérifier un début de partie dans Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lumys-test" --no-audit --no-fund playwright@1.58.2
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory public > "$RUNNER_TEMP/lumys-http.log" 2>&1 &
+          NODE_PATH="$RUNNER_TEMP/lumys-test/node_modules" node <<'JS'
+          const assert = require('node:assert/strict');
+          const { chromium } = require('playwright');
+
+          (async () => {
+            const browser = await chromium.launch({ channel: 'chrome' });
+            try {
+              const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+              page.setDefaultTimeout(15000);
+              await page.goto('http://127.0.0.1:4173/partie-test/');
+              await page.getByRole('button', { name: 'Jouer avec le deck de Pierrot' }).click();
+              await page.getByRole('button', { name: 'Lancer le match' }).click();
+              await page.getByRole('button', { name: "Valider l'ordre" }).click();
+              const arena = page.locator('.table > .arena');
+              await arena.waitFor();
+              assert.equal(await arena.locator('.duel-card').count(), 2);
+              const background = await arena.evaluate(el => getComputedStyle(el).backgroundImage);
+              assert.match(background, /repeating-linear-gradient/);
+              await page.getByRole('button', { name: /Verrouiller|Lancer le duel/ }).first().click();
+              await page.locator('.table.en-scene').waitFor();
+              console.log('Deck sélectionné, match contre l’IA lancé, CSS appliqué et premier verrouillage accepté.');
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          JS
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
