@@ -1,0 +1,29 @@
+/* Habillage du plateau chargé après la feuille de style du jeu. */
+.table > .arena:has(> .duel-card) {
+  background:
+    radial-gradient(ellipse at 50% 12%, #66517e80, transparent 54%),
+    radial-gradient(ellipse at 50% 88%, #357c8580, transparent 54%),
+    repeating-linear-gradient(60deg, transparent 0 43px, #b6c8dd0d 43px 44px),
+    repeating-linear-gradient(-60deg, transparent 0 43px, #b6c8dd0d 43px 44px),
+    linear-gradient(#1b182a, #111b26 50%, #12282e);
+  border-color: transparent;
+}
+.table > .file-row.top {
+  background: linear-gradient(90deg, transparent, #40335060, transparent);
+  border-color: transparent;
+}
+.table > .file-row.bottom {
+  background: linear-gradient(90deg, transparent, #254a5060, transparent);
+  border-color: transparent;
+}
+.table .arena > :is(.duel-card, .recap-duel).top { --terrain-lueur: #9177b4; }
+.table .arena > :is(.duel-card, .recap-duel).bottom { --terrain-lueur: #5da8ae; }
+.table .arena > .duel-card {
+  background: radial-gradient(ellipse 52% 12% at 50% 97%,
+    color-mix(in srgb, var(--terrain-lueur) 65%, transparent), transparent);
+}
+.table .arena > .recap-duel {
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--terrain-lueur) 14%, #111a29), transparent 87%);
+  border-radius: 6px;
+}
