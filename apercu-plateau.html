@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumys Arena · Aperçu du plateau</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.45 system-ui, sans-serif; color: #e7edf5; background: #101520; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px clamp(12px, 4vw, 48px) 28px; }
+  main { max-width: 1050px; margin: auto; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  h1 { font-size: clamp(24px, 4vw, 34px); line-height: 1.08; letter-spacing: -.025em; margin: 0 0 5px; }
+  p { margin: 0; }
+  .subtitle, .note { color: #adbacb; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; }
+  button { font: inherit; color: inherit; background: #1d2737; border: 1px solid #495a71; border-radius: 8px; padding: 9px 13px; cursor: pointer; }
+  button[aria-pressed="true"], #duel { background: #203d46; border-color: #537f87; }
+  button:focus-visible { outline: 2px solid #b5eef2; outline-offset: 3px; }
+  .table { background: #141c2b; border: 1px solid #354057; border-radius: 14px; padding: clamp(9px, 2vw, 18px); display: grid; gap: 8px; }
+  .file-row { border: 1px solid #354057; background: #222b3d; border-radius: 8px; min-height: 64px; padding: 7px 10px; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .file-label { color: #b8c5d6; min-width: 84px; font-size: 13px; }
+  .mini { width: 34px; height: 46px; background: repeating-linear-gradient(45deg, #30395e 0 4px, #242c4d 4px 8px); border: 1px solid #66719b; border-radius: 5px; }
+  .file-row.bottom .mini { background: repeating-linear-gradient(45deg, #28515b 0 4px, #203e49 4px 8px); border-color: #527984; }
+  .arena { position: relative; min-width: 0; min-height: 390px; border: 1px solid #39465f; border-radius: 8px; padding: 14px; background: #202a3d; display: grid; grid-template-columns: minmax(0, 1fr) clamp(92px, 16vw, 134px) minmax(0, 1fr); grid-template-rows: 1fr 30px 1fr; gap: 8px clamp(12px, 4vw, 42px); align-items: center; }
+  .tour { grid-area: 1 / 1; align-self: start; color: #c0cad8; font-size: 13px; }
+  .duel-card, .vs { grid-column: 2; }
+  .duel-card.top, .recap-duel.top { grid-row: 1; }
+  .duel-card.bottom, .recap-duel.bottom { grid-row: 3; }
+  .card { position: relative; display: grid; gap: 5px; padding: 7px; border-radius: 9px; background: #1b2032; border: 1px solid var(--card-border); box-shadow: 0 6px 12px #080c18a0; aspect-ratio: 5 / 7; overflow: hidden; }
+  .duel-card { padding: 0 0 8px; --card-border: #8d78ba; --art-light: #bf9ee3; --art-dark: #433168; }
+  .duel-card.bottom { --card-border: #619aa8; --art-light: #a4dce0; --art-dark: #215563; }
+  .card b { font-size: clamp(12px, 2.4vw, 15px); line-height: 1.1; }
+  .card small { color: #d3dae7; font-size: 11px; }
+  .art { position: relative; min-height: 38px; border-radius: 5px; overflow: hidden; background: radial-gradient(ellipse at 42% 73%, var(--art-light), transparent 49%), linear-gradient(135deg, var(--art-dark), #151729); }
+  .art::before, .art::after { content: ""; position: absolute; inset: 20% 27%; background: linear-gradient(150deg, var(--art-light), var(--art-dark)); clip-path: polygon(52% 0, 100% 38%, 78% 89%, 34% 100%, 0 61%); }
+  .art::after { transform: translate(34%, 23%) scale(.6) rotate(26deg); opacity: .8; }
+  .bottom .art::before { clip-path: polygon(10% 27%, 68% 0, 100% 54%, 72% 95%, 25% 80%, 0 100%); }
+  .vs { grid-row: 2; text-align: center; letter-spacing: .14em; color: #c6d0de; font-weight: 750; font-size: 12px; }
+  .recap-duel { grid-column: 3; padding: 8px; min-width: 0; }
+  .recap-name { display: block; color: #c8d3e2; line-height: 1.15; font-size: 13px; }
+  .mult { display: block; font-size: clamp(22px, 5vw, 42px); letter-spacing: -.045em; font-weight: 790; line-height: 1.2; color: #e6ecf7; }
+  .bottom .mult { color: #a7e4c4; }
+  .status { padding: 10px 2px 0; font-size: 13px; color: #b8c5d6; }
+  .note { margin-top: 12px; font-size: 13px; }
+
+  /* CSS de la proposition, avec un sélecteur pour le comparateur. */
+  .table[data-refonte="active"] > .arena:has(> .duel-card) {
+    background:
+      radial-gradient(ellipse at 50% 12%, #66517e80, transparent 54%),
+      radial-gradient(ellipse at 50% 88%, #357c8580, transparent 54%),
+      repeating-linear-gradient(60deg, transparent 0 43px, #b6c8dd0d 43px 44px),
+      repeating-linear-gradient(-60deg, transparent 0 43px, #b6c8dd0d 43px 44px),
+      linear-gradient(#1b182a, #111b26 50%, #12282e);
+    border-color: transparent;
+  }
+  .table[data-refonte="active"] > .file-row.top {
+    background: linear-gradient(90deg, transparent, #40335060, transparent);
+    border-color: transparent;
+  }
+  .table[data-refonte="active"] > .file-row.bottom {
+    background: linear-gradient(90deg, transparent, #254a5060, transparent);
+    border-color: transparent;
+  }
+  .table[data-refonte="active"] .arena > :is(.duel-card, .recap-duel).top { --terrain-lueur: #9177b4; }
+  .table[data-refonte="active"] .arena > :is(.duel-card, .recap-duel).bottom { --terrain-lueur: #5da8ae; }
+  .table[data-refonte="active"] .arena > .duel-card {
+    background: radial-gradient(ellipse 52% 12% at 50% 97%,
+      color-mix(in srgb, var(--terrain-lueur) 65%, transparent), transparent);
+  }
+  .table[data-refonte="active"] .arena > .recap-duel {
+    background: linear-gradient(90deg,
+      color-mix(in srgb, var(--terrain-lueur) 14%, #111a29), transparent 87%);
+    border-radius: 6px;
+  }
+
+  @media (max-width: 520px) {
+    body { padding-top: 14px; }
+    .arena { min-height: 320px; grid-template-columns: minmax(0, .6fr) clamp(92px, 29vw, 132px) minmax(0, 1fr); padding: 8px; gap: 4px; }
+    .recap-duel { padding: 5px; }
+    .recap-name { font-size: 12px; }
+    .file-row { min-height: 52px; }
+    .mini { height: 38px; width: 27px; }
+  }
+  @keyframes duel-haut { 50% { transform: translateY(12px) scale(1.05); } }
+  @keyframes duel-bas { 50% { transform: translateY(-12px) scale(1.05); } }
+  .demonstration .duel-card.top .card { animation: duel-haut 520ms ease; }
+  .demonstration .duel-card.bottom .card { animation: duel-bas 520ms ease; }
+  @media (prefers-reduced-motion: reduce) { .demonstration .duel-card .card { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Lumys Arena</h1><p class="subtitle">Aperçu du plateau de combat</p></div>
+    <div class="tools" aria-label="Commandes de l’aperçu">
+      <button id="theme" type="button" aria-pressed="true">Refonte CSS</button>
+      <button id="duel" type="button">Simuler un duel</button>
+    </div>
+  </header>
+  <section class="table" data-refonte="active" aria-label="Plateau de démonstration">
+    <div class="file-row top"><span class="file-label">File adverse</span><i class="mini" aria-hidden="true"></i><i class="mini" aria-hidden="true"></i><i class="mini" aria-hidden="true"></i></div>
+    <div class="arena">
+      <span class="tour">Tour 1</span>
+      <div class="duel-card top"><div class="card"><small>Spectral</small><span class="art" aria-hidden="true"></span><b>Éclat d’ombre</b></div></div>
+      <div class="recap-duel top"><span class="recap-name">Adversaire</span><strong class="mult">×1</strong></div>
+      <div class="vs">VS</div>
+      <div class="duel-card bottom"><div class="card"><small>Marée</small><span class="art" aria-hidden="true"></span><b>Onde vive</b></div></div>
+      <div class="recap-duel bottom"><span class="recap-name">Toi</span><strong class="mult">×2</strong></div>
+    </div>
+    <div class="file-row bottom"><span class="file-label">Ta file</span><i class="mini" aria-hidden="true"></i><i class="mini" aria-hidden="true"></i><i class="mini" aria-hidden="true"></i></div>
+  </section>
+  <p id="status" class="status" role="status">Refonte CSS activée.</p>
+  <p class="note">Les cartes et les multiplicateurs sont fictifs. L’aperçu teste l’habillage et une animation de duel.</p>
+</main>
+<script>
+  const table = document.querySelector('.table');
+  const arena = document.querySelector('.arena');
+  const theme = document.querySelector('#theme');
+  const duel = document.querySelector('#duel');
+  const status = document.querySelector('#status');
+  let duelTimer;
+
+  theme.addEventListener('click', () => {
+    const active = table.dataset.refonte !== 'active';
+    table.dataset.refonte = active ? 'active' : 'inactive';
+    theme.setAttribute('aria-pressed', String(active));
+    status.textContent = active ? 'Refonte CSS activée.' : 'Habillage neutre de démonstration.';
+  });
+
+  duel.addEventListener('click', () => {
+    clearTimeout(duelTimer);
+    arena.classList.remove('demonstration');
+    void arena.offsetWidth;
+    arena.classList.add('demonstration');
+    status.textContent = 'Duel en cours…';
+    duelTimer = setTimeout(() => {
+      arena.classList.remove('demonstration');
+      status.textContent = 'Résultat de démonstration · Onde vive remporte le duel.';
+    }, 520);
+  });
+</script>
+</body>
+</html>
