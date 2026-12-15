@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lumys Arena · Partie de test</title>
+  <style>
+    :root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #eef2f8; background: #101520; }
+    body { margin: 0; min-height: 100dvh; padding: 24px; box-sizing: border-box; display: grid; place-items: center;
+      background: radial-gradient(ellipse at 50% 5%, #342741, transparent 53%), radial-gradient(ellipse at 50% 95%, #214248, transparent 53%); }
+    main { width: min(100%, 520px); text-align: center; }
+    h1 { font-size: clamp(32px, 7vw, 58px); margin: 0; letter-spacing: -.04em; }
+    p { margin: 8px 0 24px; color: #bac6d6; }
+    .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+    a, button { font: inherit; color: inherit; background: #252c40; border: 1px solid #53617b; border-radius: 9px;
+      padding: 10px 15px; text-decoration: none; cursor: pointer; }
+    button { background: #23464d; border-color: #638e94; }
+    :focus-visible { outline: 2px solid #b5eef2; outline-offset: 3px; }
+    .note { margin: 15px auto 0; max-width: 44ch; font-size: 13px; }
+    #erreur { color: #ffbec6; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Lumys Arena</h1>
+    <p>Joue une vraie partie pour essayer le nouveau plateau.</p>
+    <div class="choices">
+      <button id="deck-test" type="button" aria-describedby="deck-info">Jouer avec le deck de Pierrot</button>
+      <a href="./jeu.html">Jouer avec mes decks</a>
+    </div>
+    <p class="note" id="deck-info">Le bouton Pierrot ajoute un deck de test à Mes decks et le sélectionne dans ce navigateur.</p>
+    <p class="note" id="erreur" role="status" hidden></p>
+  </main>
+  <script>
+    const starter = {
+      id: 'lumys-arena-pierrot',
+      name: 'Pierrot · Deck de test Arena',
+      trainer: 'Pierrot',
+      team: ['Tyrunt', 'Pawniard', 'Honedge', 'Emolga', 'Cutiefly', 'Zorua'],
+      objs: ['PV Plus', 'Ceinture Force', 'Super Potion', 'Bandeau Muscle', 'Défense +', 'Lentille Zoom'],
+      side: ['Lunettes Choix', 'Bandeau Choix', 'Orbe Flamme', 'Orbe Toxique']
+    };
+    document.querySelector('#deck-test').addEventListener('click', () => {
+      try {
+        const decks = JSON.parse(localStorage.getItem('lumys.decks') ?? '[]');
+        if (!decks.some(deck => deck.id === starter.id)) {
+          localStorage.setItem('lumys.decks', JSON.stringify([...decks, starter]));
+        }
+        localStorage.setItem('lumys.selected', starter.id);
+        location.assign('./jeu.html');
+      } catch {
+        const error = document.querySelector('#erreur');
+        error.hidden = false;
+        error.textContent = 'Le navigateur n’a pas pu enregistrer le deck. Tu peux toujours ouvrir le jeu avec tes decks.';
+      }
+    });
+  </script>
+</body>
+</html>
